@@ -2,10 +2,10 @@
   "name": "l2-assignment-2",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "src/server.ts",
   "scripts": {
-    "dev": "tsx watch src/app.ts",
-    "start": "tsx dist/app.js",
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx dist/server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
@@ -21,6 +21,7 @@
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
     "tsx": "^4.23.15"
   }
 }
