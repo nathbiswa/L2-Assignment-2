@@ -1,5 +1,6 @@
 import { pool } from "../../db";
 import jwt from "jsonwebtoken";
+import bcrypt from "bcrypt";
 
 const loginUserIntoDB = async (payload: {
   email: string;
@@ -12,8 +13,15 @@ const loginUserIntoDB = async (payload: {
     `,
     [email],
   );
-  delete user.rows[0].password;
-  //   console.log(user.rows[0]);
+
+  //   if (user.rowCount === 0) {
+  //     throw new Error("Invalide rowcount creadencial !!");
+  //   }
+  //   //   console.log(password, user.rows[0]);
+  //   const matchPassword = await bcrypt.compare(password, user.rows[0].password);
+  //   if (!matchPassword) {
+  //     throw new Error("Invalide password match creadencial !!");
+  //   }
 
   const jwtPayload = {
     id: user.rows[0].id,
@@ -26,7 +34,7 @@ const loginUserIntoDB = async (payload: {
     "N0GHyZbMdpjfl8hJRxvdLp7oInpv50wOuxSLNtjDoqe",
     { expiresIn: "1d" },
   );
-
+  delete user.rows[0].password;
   return { token, user: user.rows[0] };
 };
 

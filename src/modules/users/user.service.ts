@@ -7,7 +7,7 @@ const createUserIntoDB = async (payload: userType) => {
   const { name, email, password, role } = payload;
 
   const hashPassword = await bcrypt.hash(password, 10);
-  console.log(hashPassword);
+  // console.log(hashPassword);
   const result = await pool.query(
     `
   INSERT INTO users(name, email, password, role ) VALUES
@@ -15,8 +15,8 @@ const createUserIntoDB = async (payload: userType) => {
   `,
     [name, email, hashPassword, role],
   );
-  delete result.rows[0].password;
-  // console.log(result);
+  // delete result.rows[0].password;
+  console.log(result);
   return result;
 };
 
