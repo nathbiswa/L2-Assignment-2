@@ -26,5 +26,6 @@ app.get("/", (req: Request, res: Response) => {
 app.use("/api/v1/auth", userRouter);
 app.use("/api/v1/auth", authRoute);
 app.use("/api/v1", eventRouter);
+app.use("/api/v1/events", eventRouter);
 
 export default app;

@@ -39,6 +39,111 @@ const createEventIntoDB = async (payload: IEvent, organizer_id: number) => {
   return result;
 };
 
+const getAllEventsFromDB = async (search?: string) => {
+  let query = `
+    SELECT *
+    FROM events
+  `;
+
+  const values: string[] = [];
+
+  // Search query
+  if (search) {
+    query += `
+      WHERE title ILIKE $1
+      OR description ILIKE $1
+    `;
+
+    values.push(`%${search}%`);
+  }
+
+  // Newest events first
+  query += `
+    ORDER BY created_at DESC
+  `;
+
+  const result = await pool.query(query, values);
+
+  return result;
+};
+
+const getSingleEventFromDB = async (id: string) => {
+  const result = await pool.query(
+    `
+      SELECT * FROM events WHERE id=$1
+      `,
+    [id],
+  );
+  return result;
+};
+
+const updateEventIntoDB = async (
+  payload: any,
+  id: string,
+  organizerId: number,
+) => {
+  const { title, description, category, date, location, total_seats, price } =
+    payload;
+
+  // Step 1: Find already sold tickets
+  const soldResult = await pool.query(
+    `
+      SELECT COALESCE(SUM(tickets_booked), 0) AS sold
+      FROM bookings
+      WHERE event_id = $1
+      AND status = 'confirmed'
+    `,
+    [id],
+  );
+
+  const sold = Number(soldResult.rows[0].sold);
+
+  // Step 2: Calculate available seats
+  let availableSeats;
+
+  if (total_seats !== undefined) {
+    availableSeats = total_seats - sold;
+
+    if (availableSeats < 0) {
+      throw new Error("Total seats cannot be less than tickets already sold");
+    }
+  }
+
+  const result = await pool.query(
+    `
+      UPDATE events
+      SET
+        title = COALESCE($1, title),
+        description = COALESCE($2, description),
+        category = COALESCE($3, category),
+        date = COALESCE($4, date),
+        location = COALESCE($5, location),
+        total_seats = COALESCE($6, total_seats),
+        available_seats = COALESCE($7, available_seats),
+        price = COALESCE($8, price),
+        updated_at = NOW()
+      WHERE id = $9
+      RETURNING *
+    `,
+    [
+      title ?? null,
+      description ?? null,
+      category ?? null,
+      date ?? null,
+      location ?? null,
+      total_seats ?? null,
+      availableSeats ?? null,
+      price ?? null,
+      id,
+    ],
+  );
+
+  return result;
+};
+
 export const eventService = {
   createEventIntoDB,
+  getAllEventsFromDB,
+  getSingleEventFromDB,
+  updateEventIntoDB,
 };

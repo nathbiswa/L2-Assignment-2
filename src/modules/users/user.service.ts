@@ -15,8 +15,8 @@ const createUserIntoDB = async (payload: userType) => {
   `,
     [name, email, hashPassword, role],
   );
-  // delete result.rows[0].password;
-  console.log(result);
+  delete result.rows[0].password;
+  // console.log(result);
   return result;
 };
 

@@ -5,19 +5,23 @@ import { pool } from "../db";
 
 const auth = (...roles: any) => {
   return async (req: Request, res: Response, next: NextFunction) => {
-    console.log(roles);
+    // console.log(roles);
     // Check if the token exits
     // Verify token
     // Check if the user exits
     // Is the user status is_acretive
 
-    const token = req.headers.authorization;
-    if (!token) {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return res.status(401).json({
         success: false,
-        message: "Unauthrized access!",
+        message: "Unauthorized access!",
       });
     }
+
+    // Remove Bearer from token
+    const token = authHeader.split(" ")[1];
 
     const decoded = jwt.verify(
       token as string,

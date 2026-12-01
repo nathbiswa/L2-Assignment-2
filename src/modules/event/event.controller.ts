@@ -1,49 +1,3 @@
-// import type { Request, Response } from "express";
-
-// import { pool } from "../../db";
-
-// const eventUser = async (req: Request, res: Response) => {
-//   try {
-//     const { title, description, category, date, location, total_seats, price } =
-//       req.body;
-//     // const existUser = await pool.query(`SELECT * FROM users WHERE email = $1`, [
-//     //   email,
-//     // ]);
-
-//     // if (!name || !email || !password) {
-//     //   return res.status(400).json({
-//     //     success: false,
-//     //     message: "validation failure",
-//     //   });
-//     // }
-
-//     // if (existUser.rows.length > 0) {
-//     //   return res.status(409).json({
-//     //     success: false,
-//     //     message: "Email already registered",
-//     //   });
-//     // }
-
-//     // const result = await userService.createUserIntoDB(req.body);
-
-//     return res.status(201).json({
-//       success: true,
-//       message: "Event created successfull",
-//       data: result.rows[0],
-//     });
-//   } catch (error: any) {
-//     res.status(500).json({
-//       success: false,
-//       message: error?.message,
-//       error: error,
-//     });
-//   }
-// };
-
-// export const eventController = {
-//   eventUser,
-// };
-
 import type { Request, Response } from "express";
 import { eventService } from "./event.service";
 
@@ -143,6 +97,176 @@ const createEvent = async (req: Request, res: Response) => {
   }
 };
 
+const getAllEvents = async (req: Request, res: Response) => {
+  try {
+    const search = req.query.search as string | undefined;
+
+    const result = await eventService.getAllEventsFromDB(search);
+
+    return res.status(200).json({
+      success: true,
+      message: "Events retrieved successfully",
+      data: result.rows,
+    });
+  } catch (error: any) {
+    return res.status(500).json({
+      success: false,
+      message: error?.message,
+      error: error,
+    });
+  }
+};
+
+const getSingleEvent = async (req: Request, res: Response) => {
+  try {
+    const id: number = Number(req.params.id);
+    // Validate ID
+    if (!Number.isInteger(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid event ID",
+      });
+    }
+
+    const result = await eventService.getSingleEventFromDB(id as string);
+    if (result.rowCount === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Event not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Event retrieved successfully",
+      data: result.rows[0],
+    });
+  } catch (error: any) {
+    return res.status(500).json({
+      success: false,
+      message: error?.message,
+      error: error,
+    });
+  }
+};
+
+// const updateEvent = async (req: Request, res: Response) => {
+//   try {
+//     const { id } = req.params;
+//     const result = await eventService.updateEventIntoDB(req.body, id as string);
+//     if (result.rowCount === 0) {
+//       res.status(404).json({
+//         success: false,
+//         message: "User not found",
+//       });
+//     }
+//     return res.status(200).json({
+//       success: "true",
+//       message: "Event updated successfull",
+//       data: result.rows[0],
+//     });
+//   } catch (error: any) {
+//     res.status(500).json({
+//       sucess: "false",
+//       message: error?.message,
+//       error: error,
+//     });
+//   }
+// };
+
+const updateEvent = async (req: Request, res: Response) => {
+  try {
+    // Step 1: Get Event ID
+    const id = Number(req.params.id);
+
+    // Step 2: Validate Event ID
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid event ID",
+      });
+    }
+
+    // Step 3: Check empty body
+    if (Object.keys(req.body).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide event information",
+      });
+    }
+
+    // Step 4: Allowed fields
+    const allowedFields = [
+      "title",
+      "description",
+      "category",
+      "date",
+      "location",
+      "total_seats",
+      "price",
+    ];
+
+    // Step 5: Check invalid fields
+    const fields = Object.keys(req.body);
+
+    const invalidFields = fields.filter(
+      (field) => !allowedFields.includes(field),
+    );
+
+    if (invalidFields.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid update fields",
+        fields: invalidFields,
+      });
+    }
+
+    // Step 6: Get Organizer ID from JWT
+    const organizerId = req.user!.id;
+
+    // Step 7: Update Event
+    const result = await eventService.updateEventIntoDB(
+      req.body,
+      id.toString(),
+      organizerId,
+    );
+
+    // Step 8: Check Event
+    if (result.rowCount === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Event not found",
+      });
+    }
+
+    // Step 9: Success Response
+    return res.status(200).json({
+      success: true,
+      message: "Event updated successfully",
+      data: result.rows[0],
+    });
+  } catch (error: any) {
+    console.log(error);
+
+    if (
+      error.message === "Total seats cannot be less than tickets already sold"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: error?.message || "Internal server error",
+    });
+  }
+};
+
 export const eventController = {
   createEvent,
+  getAllEvents,
+  getSingleEvent,
+  updateEvent,
 };
