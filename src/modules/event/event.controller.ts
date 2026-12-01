@@ -14,57 +14,57 @@ const createEvent = async (req: Request, res: Response) => {
       organizer_id,
     } = req.body;
 
-    // // 1. Validation
-    // if (
-    //   !title ||
-    //   !description ||
-    //   !category ||
-    //   !date ||
-    //   !location ||
-    //   total_seats === undefined ||
-    //   price === undefined
-    // ) {
-    //   return res.status(400).json({
-    //     success: false,
-    //     message: "Validation failure: All fields are required",
-    //   });
-    // }
+    // 1. Validation
+    if (
+      !title ||
+      !description ||
+      !category ||
+      !date ||
+      !location ||
+      total_seats === undefined ||
+      price === undefined
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Validation failure: All fields are required",
+      });
+    }
 
-    // // 2. Data Type Validation
-    // if (
-    //   typeof title !== "string" ||
-    //   typeof description !== "string" ||
-    //   typeof category !== "string" ||
-    //   typeof location !== "string" ||
-    //   typeof date !== "string" ||
-    //   typeof total_seats !== "number" ||
-    //   typeof price !== "number"
-    // ) {
-    //   return res.status(400).json({
-    //     success: false,
-    //     message: "Invalid data types",
-    //   });
-    // }
+    // 2. Data Type Validation
+    if (
+      typeof title !== "string" ||
+      typeof description !== "string" ||
+      typeof category !== "string" ||
+      typeof location !== "string" ||
+      typeof date !== "string" ||
+      typeof total_seats !== "number" ||
+      typeof price !== "number"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid data types",
+      });
+    }
 
-    // // 3. Business Validation
-    // if (
-    //   !title.trim() ||
-    //   !description.trim() ||
-    //   !category.trim() ||
-    //   !location.trim() ||
-    //   Number.isNaN(Date.parse(date)) ||
-    //   !Number.isInteger(total_seats) ||
-    //   total_seats <= 0 ||
-    //   !Number.isFinite(price) ||
-    //   price < 0
-    // ) {
-    //   return res.status(400).json({
-    //     success: false,
-    //     message: "Invalid event information",
-    //   });
-    // }
+    // 3. Business Validation
+    if (
+      !title.trim() ||
+      !description.trim() ||
+      !category.trim() ||
+      !location.trim() ||
+      Number.isNaN(Date.parse(date)) ||
+      !Number.isInteger(total_seats) ||
+      total_seats <= 0 ||
+      !Number.isFinite(price) ||
+      price < 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid event information",
+      });
+    }
 
-    // // 4. Get Organizer ID from JWT
+    // 4. Get Organizer ID from JWT
     const organizerId = req.user!.id;
 
     // 5. Create Event
@@ -128,7 +128,7 @@ const getSingleEvent = async (req: Request, res: Response) => {
       });
     }
 
-    const result = await eventService.getSingleEventFromDB(id as string);
+    const result = await eventService.getSingleEventFromDB(id.toString());
     if (result.rowCount === 0) {
       return res.status(404).json({
         success: false,
@@ -149,30 +149,6 @@ const getSingleEvent = async (req: Request, res: Response) => {
     });
   }
 };
-
-// const updateEvent = async (req: Request, res: Response) => {
-//   try {
-//     const { id } = req.params;
-//     const result = await eventService.updateEventIntoDB(req.body, id as string);
-//     if (result.rowCount === 0) {
-//       res.status(404).json({
-//         success: false,
-//         message: "User not found",
-//       });
-//     }
-//     return res.status(200).json({
-//       success: "true",
-//       message: "Event updated successfull",
-//       data: result.rows[0],
-//     });
-//   } catch (error: any) {
-//     res.status(500).json({
-//       sucess: "false",
-//       message: error?.message,
-//       error: error,
-//     });
-//   }
-// };
 
 const updateEvent = async (req: Request, res: Response) => {
   try {
@@ -264,9 +240,44 @@ const updateEvent = async (req: Request, res: Response) => {
   }
 };
 
+const deleteEvent = async (req: Request, res: Response) => {
+  try {
+    // Step 1: Get Event ID
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid event ID",
+      });
+    }
+
+    // Step 2: Get Organizer ID
+    const organizerId = req.user!.id;
+
+    // Step 3: Delete Event
+    await eventService.deleteEventFromDB(id.toString(), organizerId);
+
+    // Step 4: Success Response
+    return res.status(200).json({
+      success: true,
+      message: "Event deleted successfully",
+      data: null,
+    });
+  } catch (error: any) {
+    console.log(error);
+
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Internal server error",
+    });
+  }
+};
+
 export const eventController = {
   createEvent,
   getAllEvents,
   getSingleEvent,
   updateEvent,
+  deleteEvent,
 };
