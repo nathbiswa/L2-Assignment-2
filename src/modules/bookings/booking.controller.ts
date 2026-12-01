@@ -44,6 +44,67 @@ const createBooking = async (req: Request, res: Response) => {
   }
 };
 
+const getMyBookings = async (req: Request, res: Response) => {
+  try {
+    // 1. Logged-in User ID
+    const userId = req.user!.id;
+
+    // 2. Service call
+    const result = await bookingService.getMyBookingsFromDB(userId);
+
+    // 3. Success response
+    return res.status(200).json({
+      success: true,
+      message: "Bookings retrieved successfully",
+      data: result.rows,
+    });
+  } catch (error: any) {
+    console.log(error);
+
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Internal server error",
+    });
+  }
+};
+
+const cancelBooking = async (req: Request, res: Response) => {
+  try {
+    // 1. Booking ID নেওয়া
+    const bookingId = Number(req.params.id);
+
+    // 2. ID Validation
+    if (!Number.isInteger(bookingId) || bookingId <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid booking ID",
+      });
+    }
+
+    // 3. Logged-in User ID
+    const userId = req.user!.id;
+
+    // 4. Service Call
+    const result = await bookingService.cancelBookingFromDB(bookingId, userId);
+
+    // 5. Success Response
+    return res.status(200).json({
+      success: true,
+      message: "Booking cancelled successfully",
+      data: result.rows[0],
+    });
+  } catch (error: any) {
+    console.log(error);
+
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Internal server error",
+    });
+  }
+};
+
 export const bookingController = {
   createBooking,
+  getMyBookings,
+  cancelBooking,
 };

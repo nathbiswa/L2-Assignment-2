@@ -95,6 +95,139 @@ const createBookingIntoDB = async (
   }
 };
 
+const getMyBookingsFromDB = async (userId: number) => {
+  const result = await pool.query(
+    `SELECT
+      b.id,
+      json_build_object(
+        'id', e.id,
+        'title', e.title,
+        'date', e.date,
+        'location', e.location
+      ) AS event,
+      b.tickets_booked,
+      b.total_price,
+      b.status,
+      b.created_at
+    FROM bookings AS b
+    JOIN events AS e
+      ON b.event_id = e.id
+    WHERE b.attendee_id = $1
+    ORDER BY b.created_at DESC`,
+    [userId],
+  );
+
+  return result;
+};
+
+const cancelBookingFromDB = async (bookingId: number, userId: number) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // 1. Booking খুঁজে বের করা
+    const bookingCheck = await client.query(
+      `SELECT id, event_id
+       FROM bookings
+       WHERE id = $1`,
+      [bookingId],
+    );
+
+    if (bookingCheck.rows.length === 0) {
+      throw Object.assign(new Error("Booking not found"), {
+        statusCode: 404,
+      });
+    }
+
+    const eventId = bookingCheck.rows[0].event_id;
+
+    // 2. Event Row Lock করা
+    const eventResult = await client.query(
+      `SELECT id, date
+       FROM events
+       WHERE id = $1
+       FOR UPDATE`,
+      [eventId],
+    );
+
+    if (eventResult.rows.length === 0) {
+      throw Object.assign(new Error("Event not found"), {
+        statusCode: 404,
+      });
+    }
+
+    // 3. Booking Row Lock করা
+    const bookingResult = await client.query(
+      `SELECT *
+       FROM bookings
+       WHERE id = $1
+       FOR UPDATE`,
+      [bookingId],
+    );
+
+    const booking = bookingResult.rows[0];
+
+    // 4. Booking Owner Check
+    if (Number(booking.attendee_id) !== userId) {
+      throw Object.assign(new Error("You are not the owner of this booking"), {
+        statusCode: 403,
+      });
+    }
+
+    // 5. Already Cancelled Check
+    if (booking.status === "cancelled") {
+      throw Object.assign(new Error("Booking is already cancelled"), {
+        statusCode: 409,
+      });
+    }
+
+    // 6. Event Date Check
+    const dateResult = await client.query(
+      `SELECT (date < CURRENT_DATE) AS has_passed
+       FROM events
+       WHERE id = $1`,
+      [eventId],
+    );
+
+    if (dateResult.rows[0].has_passed) {
+      throw Object.assign(
+        new Error("Cannot cancel booking after event date has passed"),
+        { statusCode: 400 },
+      );
+    }
+
+    // 7. Event-এর Available Seats ফেরত দেওয়া
+    await client.query(
+      `UPDATE events
+       SET available_seats = available_seats + $1
+       WHERE id = $2`,
+      [booking.tickets_booked, eventId],
+    );
+
+    // 8. Booking Status Cancel করা
+    const result = await client.query(
+      `UPDATE bookings
+       SET status = 'cancelled'
+       WHERE id = $1
+       RETURNING *`,
+      [bookingId],
+    );
+
+    // 9. Transaction Complete
+    await client.query("COMMIT");
+
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
 export const bookingService = {
   createBookingIntoDB,
+  getMyBookingsFromDB,
+  cancelBookingFromDB,
 };
