@@ -4,8 +4,10 @@ TypeScript, and PostgreSQL.
 Project Links
 
 - GitHub: <a href="https://github.com/nathbiswa/L2-Assignment-2" target="_blank" rel="noopener noreferrer">
+  gitHub repo link
   </a>
 - Live API: <a href="https://l2-assignment-backend-link.vercel.app" target="_blank" rel="noopener noreferrer">
+  live vercel link
   </a>
 - Interview Videos: <a href="https://drive.google.com/drive/folders/1icaizQoXKi6ZnaZztcmG0QUK3ayQwugH?usp=sharing" target="_blank" rel="noopener noreferrer">
   Live Server
