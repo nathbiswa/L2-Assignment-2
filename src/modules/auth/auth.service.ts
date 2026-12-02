@@ -14,14 +14,14 @@ const loginUserIntoDB = async (payload: {
     [email],
   );
 
-  //   if (user.rowCount === 0) {
-  //     throw new Error("Invalide rowcount creadencial !!");
-  //   }
-  //   //   console.log(password, user.rows[0]);
-  //   const matchPassword = await bcrypt.compare(password, user.rows[0].password);
-  //   if (!matchPassword) {
-  //     throw new Error("Invalide password match creadencial !!");
-  //   }
+  if (user.rowCount === 0) {
+    throw new Error("Invalide rowcount creadencial !!");
+  }
+
+  const matchPassword = await bcrypt.compare(password, user.rows[0].password);
+  if (!matchPassword) {
+    throw new Error("Invalide password match creadencial !!");
+  }
 
   const jwtPayload = {
     id: user.rows[0].id,
@@ -29,11 +29,9 @@ const loginUserIntoDB = async (payload: {
     email: user.rows[0].email,
   };
 
-  const token = jwt.sign(
-    jwtPayload,
-    "N0GHyZbMdpjfl8hJRxvdLp7oInpv50wOuxSLNtjDoqe",
-    { expiresIn: "1d" },
-  );
+  const token = jwt.sign(jwtPayload, process.env.JWT_SECRET as string, {
+    expiresIn: "1d",
+  });
   delete user.rows[0].password;
   return { token, user: user.rows[0] };
 };
