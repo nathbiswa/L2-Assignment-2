@@ -3,9 +3,13 @@ A RESTful Event Management API built with Node.js, Express,
 TypeScript, and PostgreSQL.
 Project Links
 
-- GitHub: https://github.com/nathbiswa/L2-Assignment-2
-- Live API:https://l2-assignment-backend-link.vercel.app
-- Interview Videos: https://drive.google.com/drive/folders/1icaizQoXKi6ZnaZztcmG0QUK3ayQwugH?usp=sharing
+- GitHub: <a href="https://github.com/nathbiswa/L2-Assignment-2" target="_blank" rel="noopener noreferrer">
+  </a>
+- Live API: <a href="https://l2-assignment-backend-link.vercel.app" target="_blank" rel="noopener noreferrer">
+  </a>
+- Interview Videos: <a href="https://drive.google.com/drive/folders/1icaizQoXKi6ZnaZztcmG0QUK3ayQwugH?usp=sharing" target="_blank" rel="noopener noreferrer">
+  Live Server
+  </a>
 
   answers
   Features
