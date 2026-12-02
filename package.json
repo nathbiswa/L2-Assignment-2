@@ -1,8 +1,9 @@
 {
   "name": "l2-assignment-2",
   "version": "1.0.0",
+  "type": "module",
   "description": "l2 assignment implementation",
-  "main": "src/server.ts",
+  "main": "dist/server.js",
   "scripts": {
     "start": "node dist/server.js",
     "dev": "tsx watch src/server.ts",
